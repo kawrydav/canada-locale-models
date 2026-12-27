@@ -3,7 +3,6 @@
 Regional admissions are sums over local health units. Four units are left out everywhere, because the older file lacks them
 (all or part): a region's series must mean the same thing over time.
 """
-import urllib.request
 import zipfile
 from pathlib import Path
 from xml.etree import ElementTree
@@ -11,6 +10,7 @@ from xml.etree import ElementTree
 import pandas as pd
 
 from .challenges import ROOT
+from .download import fetch
 from .cleaning import MAX_WEEKS, clean
 from .clues import History
 from .projection import fill
@@ -54,8 +54,7 @@ def update(folder=ROOT / "data"):
         path = folder / name
         if name == "outcomes-old.xlsx" and path.exists():
             continue
-        with urllib.request.urlopen(url.format(old=OLD_VERSION), timeout=90) as reply:
-            content = reply.read()
+        content = fetch(url.format(old=OLD_VERSION))
         part = path.with_suffix(".part")
         part.write_bytes(content)
         part.replace(path)

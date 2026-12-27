@@ -3,7 +3,6 @@
 The 10 US health regions are extra places to learn from (us-positivity.csv, from the CDC, public domain). They are never forecast,
 so that file does not need to be kept up to date.
 """
-import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,6 +12,7 @@ import pandas as pd
 from .challenges import ROOT
 from .cleaning import clean
 from .clues import level, week_weights
+from .download import fetch
 from .models.blend import PENALTY, ridge
 
 RAW = "https://raw.githubusercontent.com/ai4castinghub/rvdss-forecast/"
@@ -59,8 +59,7 @@ def update(folder=ROOT / "data"):
         path = folder / name
         if name not in FILES and path.exists():
             continue
-        with urllib.request.urlopen(url, timeout=90) as reply:
-            content = reply.read()
+        content = fetch(url)
         part = path.with_suffix(".part")
         part.write_bytes(content)
         part.replace(path)

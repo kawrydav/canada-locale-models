@@ -27,6 +27,7 @@ until May 29, 2027. New data comes out on Friday mornings and runs through the S
 | `localecanada/ontario.py`, `labs.py` | Download and prepare the inputs of each challenge |
 | `localecanada/projection.py` | Our own estimate for Ontario numbers that are not out yet |
 | `us-positivity.csv` | US lab positivity by region, extra places for the labs model to learn from |
+| `localecanada/download.py` | Downloads files, trying again after network trouble |
 | `localecanada/training.py` | Trains the blend; for COVID, two versions that are averaged |
 | `localecanada/europe.py`, `europe-covid-positivity.csv` | COVID lab positivity in 22 European countries, extra places for the labs model |
 | `localecanada/us_beds.py`, `us-beds.csv` | Hospital beds in the US states, extra places for the beds model to learn from |

@@ -1,10 +1,10 @@
 """Downloads the hubs' target data and reads it as one tidy table."""
-import urllib.request
 from pathlib import Path
 
 import pandas as pd
 
 from .challenges import ROOT
+from .download import fetch
 
 URL = "https://raw.githubusercontent.com/{hub}/main/{data}"
 
@@ -13,8 +13,7 @@ def update(challenge, folder=ROOT / "data"):
     """Download the latest target data. An existing file is only replaced by a complete download."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(URL.format(**challenge), timeout=60) as reply:
-        content = reply.read()
+    content = fetch(URL.format(**challenge))
     path = folder / f"{challenge['name']}.csv"
     part = path.with_suffix(".part")
     part.write_bytes(content)
