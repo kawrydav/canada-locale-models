@@ -12,7 +12,7 @@ import pandas as pd
 
 from .challenges import ROOT
 from .cleaning import clean
-from .clues import week_weights
+from .clues import level, week_weights
 from .models.blend import PENALTY, ridge
 
 RAW = "https://raw.githubusercontent.com/ai4castinghub/rvdss-forecast/"
@@ -34,14 +34,16 @@ class LabHistory:
     """One virus as known at a deadline. Weeks in rows, places in columns, Canadian and US."""
     main: pd.DataFrame
     seasonal: bool = True
+    recent: bool = False   # see clues.History
+    abroad: str = "US"     # the total that places outside Canada are compared with
 
     def table(self, place):
         """(weeks, log level, clues) with one row per week; unknown clues are nan."""
         weeks = self.main.index
-        s, nation = np.log1p(self.main[place]), np.log1p(self.main[NATION if place in PLACES else US])
+        s, nation = np.log1p(self.main[place]), np.log1p(self.main[NATION if place in PLACES else self.abroad])
         growth, year = s.diff(), 2 * np.pi * np.asarray(weeks.day_of_year) / 365.25
         season = [f(k * year) if self.seasonal else np.zeros(len(weeks)) for k in (1, 2) for f in (np.sin, np.cos)]
-        columns = [growth, growth.shift(), s - s.rolling(4, min_periods=3).mean(), s - s.mean(), nation.diff(), nation.diff().shift(), s - nation,
+        columns = [growth, growth.shift(), s - s.rolling(4, min_periods=3).mean(), level(s, self.recent), nation.diff(), nation.diff().shift(), s - nation,
                    growth.abs().rolling(20, min_periods=5).mean(), *season]
         X = np.column_stack([np.asarray(c, float) for c in columns])
         if self.seasonal:   # flu and RSV had no season in the first pandemic winter

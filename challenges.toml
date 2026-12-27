@@ -12,6 +12,7 @@ date_column = "time"
 check_from = 30                  # warn about forecasts far from the latest number, if that is at least this
 whole_numbers = true             # bed counts: round outwards from the median
 learn_from_us_beds = true        # US states as extra places in training (us_beds.py)
+average_covid_levels = true      # COVID: average of two blends (training.py)
 locations = ["Ontario", "Central", "East", "North East", "North West", "Toronto", "West"]
 [ontario-beds.submission]        # the names used in the hub: model-output/kawrydav-blend
 team = "kawrydav"
@@ -35,6 +36,8 @@ date_column = "time_value"
 check_from = 5
 whole_numbers = false            # percent of lab tests that are positive
 maximum = 100
+average_covid_levels = true
+learn_from_europe = true         # for COVID only (europe.py)
 locations = ["ca", "ab", "bc", "mb", "nb", "nl", "ns", "nt", "nu", "on", "pe", "qc", "sk", "yt"]
 optional_locations = ["atlantic", "prairies", "territories"]
 [canada-labs.submission]

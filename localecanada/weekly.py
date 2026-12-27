@@ -9,9 +9,9 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from . import labs, ontario, submission, us_beds
+from . import labs, ontario, submission
 from .challenges import ROOT
-from .models.blend import Blend
+from .training import Forecaster
 
 TORONTO = ZoneInfo("America/Toronto")
 DEADLINE = time(23, 30)      # Saturday, Toronto time; the hub accepts files from Friday 00:00
@@ -54,12 +54,11 @@ def build(challenge, histories, saturday):
     steps = {h: (pd.Timestamp(saturday) + h * WEEK - last).days // 7 for h in challenge["horizons"]}
     if min(steps.values()) < 1 or max(steps.values()) > MAX_STEP:
         raise ValueError(f"the newest numbers are from {last.date()}, which does not fit the round of {saturday}")
-    model = Blend(challenge["quantiles"], challenge["mix"]).train(
-        histories, steps=sorted(set(steps.values())), extra=us_beds.load() if challenge.get("learn_from_us_beds") else None)
+    model = Forecaster(challenge, histories, sorted(set(steps.values())))
     for target, virus in challenge["targets"].items():
         for place in challenge["locations"]:
             for horizon, step in steps.items():
-                rows.append([target, place, horizon, *model.forecast(virus, histories[virus], place, step)])
+                rows.append([target, place, horizon, *model.forecast(virus, place, step)])
     forecast = pd.DataFrame(rows, columns=["target", "location", "horizon", *challenge["quantiles"]])
     return submission.table(forecast, saturday, challenge)
 

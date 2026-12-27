@@ -18,6 +18,7 @@ class History:
     admissions: pd.DataFrame
     lab: pd.Series
     seasonal: bool = True   # COVID keeps to no season: no time of year, and summer counts like the rest
+    recent: bool = False    # levels are compared with the past 52 weeks instead of all past years
 
     @property
     def main(self):
@@ -28,17 +29,22 @@ class History:
         return table(self, place)
 
 
+def level(s, recent):
+    """High or low compared with the average of all known weeks, or of the past 52 (at least 26 known)."""
+    return s - (s.rolling(52, min_periods=26).mean() if recent else s.mean())
+
+
 def table(h, place):
     """(weeks, log beds, clues) with one row per week; unknown clues are nan."""
     weeks = h.beds.index
     beds, province = np.log1p(h.beds[place]), np.log1p(h.beds[PROVINCE])
     adm = np.log1p(h.admissions[place].reindex(weeks))
     lab = np.log(h.lab.reindex(weeks) + 0.5)
-    level, lab_level = beds - beds.mean(), lab - lab.mean()
+    beds_level, lab_level = level(beds, h.recent), level(lab, h.recent)
     year = 2 * np.pi * np.asarray(weeks.day_of_year) / 365.25
     season = [f(k * year) if h.seasonal else np.zeros(len(weeks)) for k in (1, 2) for f in (np.sin, np.cos)]
-    columns = [beds.diff(), beds.diff().shift(), level, province.diff(), adm.diff(), adm.diff().shift(), adm - beds,
-               lab.diff(), lab.diff().shift(), lab_level, lab_level - level, *season]
+    columns = [beds.diff(), beds.diff().shift(), beds_level, province.diff(), adm.diff(), adm.diff().shift(), adm - beds,
+               lab.diff(), lab.diff().shift(), lab_level, lab_level - beds_level, *season]
     return weeks, beds.to_numpy(), np.column_stack([np.asarray(c, float) for c in columns])
 
 
