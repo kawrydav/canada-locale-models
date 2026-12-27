@@ -13,6 +13,7 @@ import pandas as pd
 from .challenges import ROOT
 from .cleaning import MAX_WEEKS, clean
 from .clues import History
+from .projection import fill
 
 RAW = "https://raw.githubusercontent.com/ai4castinghub/"
 FILES = {
@@ -96,8 +97,13 @@ def newest(folder=ROOT / "data"):
             "labs": pd.to_datetime(labs[labs.geo_value == "on"].time_value).max()}
 
 
+def open_end(cleaned, filled):
+    """Blank again the numbers at the very end that only repeat an older one: these we project ourselves."""
+    return cleaned.mask(filled[::-1].cummin()[::-1])
+
+
 def load(folder=ROOT / "data"):
-    """{virus: History}, cleaned. The newest week is that of the beds; the other series may lag and then keep their last number."""
+    """{virus: History}, cleaned. The newest week is that of the beds; numbers not out yet are our own projections."""
     folder = Path(folder)
     beds, labs = pd.read_csv(folder / "beds.csv", parse_dates=["time"]), pd.read_csv(folder / "labs.csv", parse_dates=["time_value"])
     current, old = pd.read_csv(folder / "outcomes.csv"), read_old(folder / "outcomes-old.xlsx")
@@ -106,8 +112,13 @@ def load(folder=ROOT / "data"):
     out = {}
     for virus in NAMES:
         b = beds.pivot_table(index="time", columns="geo_value", values=virus, aggfunc="last")[list(REGIONS)]
-        b = clean(b[b.index >= FIRST], "beds", virus)[0]
-        a = clean(admissions(old, current, virus), "admissions", virus)[0].reindex(b.index).ffill(limit=MAX_WEEKS)
+        b = open_end(*clean(b[b.index >= FIRST], "beds", virus))
+        a = clean(admissions(old, current, virus), "admissions", virus)[0].reindex(b.index)
         lab = labs.dropna(subset=[LABS[virus]]).drop_duplicates("time_value", keep="last").set_index("time_value")[LABS[virus]].sort_index()
-        out[virus] = History(b, a, lab.reindex(b.index).ffill(limit=MAX_WEEKS), seasonal=virus != "covid")
+        h = History(b, a, lab.reindex(b.index), seasonal=virus != "covid")
+        late = {"beds": b, "admissions": a, "lab": h.lab.to_frame("Ontario")}
+        for name, series in late.items():
+            for week, row in series[series.isna().any(axis=1)].iterrows():
+                print(f"CHECK: {virus} {name} {week.date()} not out, projected: {', '.join(row.index[row.isna()])}")
+        out[virus] = fill(h)
     return out
