@@ -66,6 +66,13 @@ by the Agency. Changes: only percent positive is kept, for 2023-25 worked out fr
 `europe-covid-positivity.csv`: dataset provided by ECDC based on data provided by public health authorities, scientific institutes or health care
 providers in the relevant reporting countries and/or by WHO ([source](https://github.com/EU-ECDC/Respiratory_viruses_weekly_data)). Changes made: see `localecanada/europe.py`.
 
+### Corrections
+
+`known-errors.csv` lists every number in the sources that we replaced by hand: which one, what the source says, what we use instead (the week before),
+why, and since when. The downloaded files and `past-labs.csv` keep the source's number; the correction is made each time the data is read
+(`localecanada/cleaning.py`), so deleting a line undoes it. The git history of the file shows every change. A number is only listed if it
+cannot be right; odd but possible ones, such as jumps in places with few tests, stay as they are.
+
 ## License
 
 GPL-3.0-or-later, see `LICENSE`.

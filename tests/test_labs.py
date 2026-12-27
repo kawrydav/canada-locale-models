@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from localecanada import __main__ as main
-from localecanada import challenges, labs, weekly
+from localecanada import challenges, cleaning, labs, weekly
 
 LABS = challenges.load()["canada-labs"]
 
@@ -63,3 +63,12 @@ def test_past_seasons_fill_in_but_the_latest_file_goes_first(tmp_path):
     pd.DataFrame({"time_value": [f"{week.date()}"], "geo_value": "ca", "Season": "2024-2025", **dict.fromkeys(labs.COLUMNS, 77.0)}).to_csv(tmp_path / "labs.csv")
     now = labs.canada(tmp_path)["flu_pct_positive"]
     assert now.ca[week] == 77 and now.on[week] == old[(old.series == "flu_pct_positive") & (old.week == week)].on.item()
+
+
+def test_the_record_of_corrections_is_complete_and_true():
+    errors = cleaning.known_errors()
+    assert errors.notna().all().all() and (errors.source_value != errors.used_instead).all()
+    old = pd.read_csv("past-labs.csv", parse_dates=["week"])
+    for e in errors[errors.series == "labs"].itertuples():
+        t = old[old.series == next(c for c, name in labs.COLUMNS.items() if name == e.virus)].set_index("week")[labs.PLACES]
+        assert t.loc[e.week, e.location] == e.source_value and cleaning.clean(t, "labs", e.virus)[0].loc[e.week, e.location] == e.used_instead

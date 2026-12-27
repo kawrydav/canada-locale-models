@@ -1,4 +1,5 @@
-series,virus,location,week,why
-beds,covid,East,2024-07-27,"225 between 129 and 138, while Ontario's total did not move"
-beds,rsv,West,2025-05-24,"35 between 6 and 1"
-beds,rsv,Ontario,2025-05-24,"55 between 25 and 16, from the error in West"
+series,virus,location,week,source_value,used_instead,why,added
+beds,covid,East,2024-07-27,225,129,"between 129 and 138, while Ontario's total did not move",2026-12-27
+beds,rsv,West,2025-05-24,35,6,"between 6 and 1",2026-12-27
+beds,rsv,Ontario,2025-05-24,55,25,"between 25 and 16, from the error in West",2026-12-27
+labs,flu,nl,2018-01-06,112.5,6.12,"over 100 percent is impossible; between 6.12 and 16",2026-12-28

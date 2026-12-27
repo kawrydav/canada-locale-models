@@ -1,7 +1,7 @@
 """Repairs obviously bad numbers before the models see them. The downloaded files are never changed.
 
 1. Weeks before a series was measured are blank, not zero (the hub shows 0 flu and RSV beds before December 3, 2022).
-2. Numbers listed in known-errors.csv are treated as missing.
+2. Numbers listed in known-errors.csv are treated as missing. Its source_value, used_instead, why and added are a record for people.
 3. A missing week gets the previous week's number, for at most MAX_WEEKS weeks in a row.
 """
 import pandas as pd
