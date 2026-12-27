@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from . import labs, ontario, submission
+from . import labs, ontario, submission, us_beds
 from .challenges import ROOT
 from .models.blend import Blend
 
@@ -54,7 +54,8 @@ def build(challenge, histories, saturday):
     steps = {h: (pd.Timestamp(saturday) + h * WEEK - last).days // 7 for h in challenge["horizons"]}
     if min(steps.values()) < 1 or max(steps.values()) > MAX_STEP:
         raise ValueError(f"the newest numbers are from {last.date()}, which does not fit the round of {saturday}")
-    model = Blend(challenge["quantiles"], challenge["mix"]).train(histories, steps=sorted(set(steps.values())))
+    model = Blend(challenge["quantiles"], challenge["mix"]).train(
+        histories, steps=sorted(set(steps.values())), extra=us_beds.load() if challenge.get("learn_from_us_beds") else None)
     for target, virus in challenge["targets"].items():
         for place in challenge["locations"]:
             for horizon, step in steps.items():

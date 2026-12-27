@@ -27,6 +27,7 @@ until May 29, 2027. New data comes out on Friday mornings and runs through the S
 | `localecanada/ontario.py`, `labs.py` | Download and prepare the inputs of each challenge |
 | `localecanada/projection.py` | Our own estimate for Ontario numbers that are not out yet |
 | `us-positivity.csv` | US lab positivity by region, extra places for the labs model to learn from |
+| `localecanada/us_beds.py`, `us-beds.csv` | Hospital beds in the US states, extra places for the beds model to learn from |
 | `localecanada/weekly.py`, `hub_pr.py` | The weekly job: make the forecast, send it to the hub as a pull request |
 | `localecanada/submission.py` | Writes and checks a file in the hubs' format |
 | `localecanada/scoring.py` | The hubs' score |
@@ -53,7 +54,7 @@ Sending needs a GitHub token with `public_repo` access, saved as the repository 
 ## Data
 
 The data belongs to Public Health Ontario and the Public Health Agency of Canada. It is downloaded from the hubs when needed and not stored here.
-`us-positivity.csv` comes from the CDC (NREVSS and FluView), US federal data in the public domain.
+`us-positivity.csv` (NREVSS and FluView) and `us-beds.csv` (NHSN) come from the CDC, US federal data in the public domain.
 
 ## License
 

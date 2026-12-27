@@ -11,6 +11,7 @@ data = "auxiliary-data/concatenated_hospitalization_data.csv"
 date_column = "time"
 check_from = 30                  # warn about forecasts far from the latest number, if that is at least this
 whole_numbers = true             # bed counts: round outwards from the median
+learn_from_us_beds = true        # US states as extra places in training (us_beds.py)
 locations = ["Ontario", "Central", "East", "North East", "North West", "Toronto", "West"]
 [ontario-beds.submission]        # the names used in the hub: model-output/kawrydav-blend
 team = "kawrydav"

@@ -32,19 +32,19 @@ class Blend:
     def __init__(self, levels, weights=WEIGHTS):
         self.levels, self.weights, self.steps = np.asarray(levels, float), weights, {}
 
-    def train(self, histories, steps=(1, 2, 3, 4)):
-        """histories: {virus: History} as known when training."""
+    def train(self, histories, steps=(1, 2, 3, 4), extra=None):
+        """histories: {virus: History} as known when training. extra: {virus: {place: History}}, places only to learn from."""
         self.viruses = list(histories)
         for step in steps:
-            self.steps[step] = self._train_step(histories, step)
+            self.steps[step] = self._train_step(histories, step, extra or {})
         return self
 
-    def _train_step(self, histories, step):
+    def _train_step(self, histories, step, extra):
         rows = {}
         for k, (virus, h) in enumerate(histories.items()):
-            for place in h.main:
-                weeks, beds, X = h.table(place)
-                y, X, w = beds[step:] - beds[:-step], X[:-step], week_weights(h, weeks)[:-step]
+            for place, source in [*((p, h) for p in h.main), *extra.get(virus, {}).items()]:
+                weeks, beds, X = source.table(place)
+                y, X, w = beds[step:] - beds[:-step], X[:-step], week_weights(source, weeks)[:-step]
                 season = np.asarray(weeks.year - (weeks.month < 8))[:-step]
                 ok = np.isfinite(X).all(axis=1) & np.isfinite(y)
                 if ok.sum() < MIN_WEEKS:
