@@ -1,0 +1,44 @@
+# Flu, COVID and RSV forecasts for Canada
+
+Weekly forecasts for the two challenges of the [AI4Casting Hub](https://4castinghub.uoguelph.ca/challenge-guidelines) at the University of Guelph.
+Sister project of [flusight-locale-models](https://github.com/kawrydav/flusight-locale-models) and
+[covid-locale-models](https://github.com/kawrydav/covid-locale-models), which forecast for the US.
+
+**Status:** being set up. No model and no forecast yet.
+
+| | `ontario-beds` | `canada-labs` |
+|---|---|---|
+| Predicts | Hospital beds occupied | Percent of lab tests that are positive |
+| Places | Ontario and its 6 health regions | Canada, 10 provinces, 3 territories |
+| Hub | [hospitalization-forecast](https://github.com/ai4castinghub/hospitalization-forecast) | [rvdss-forecast](https://github.com/ai4castinghub/rvdss-forecast) |
+
+Both cover flu, COVID and RSV, for the current week and the next three, as 7 quantiles. Forecasts are due on Saturdays at 11:30 PM Toronto time,
+until May 29, 2027. New data comes out on Friday mornings and runs through the Saturday before.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `challenges.toml` | Settings of both challenges: places, targets, quantiles, season |
+| `localecanada/data.py` | Downloads and reads the target data |
+| `localecanada/models/` | The models |
+| `localecanada/submission.py` | Writes and checks a file in the hubs' format |
+| `localecanada/scoring.py` | The hubs' score |
+| `hub/` | Our model descriptions for the hubs |
+| `forecasts/` | Forecasts we sent, one folder per challenge |
+
+## Use
+
+Needs Python 3.11 or newer.
+
+    pip install -e ".[dev]"
+    python -m localecanada update      # download the latest data
+    pytest                             # run the tests
+
+## Data
+
+The data belongs to Public Health Ontario and the Public Health Agency of Canada. It is downloaded from the hubs when needed and not stored here.
+
+## License
+
+GPL-3.0-or-later, see `LICENSE`.

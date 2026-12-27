@@ -1,0 +1,30 @@
+# The two AI4Casting Hub challenges. Each has its own hub repository, target data and places.
+
+quantiles = [0.025, 0.1, 0.25, 0.5, 0.75, 0.9, 0.975]
+horizons = [0, 1, 2, 3]          # weeks after the reference Saturday; -1 is optional and not scored
+first_round = 2026-11-21
+last_round = 2027-05-29
+
+[ontario-beds]
+hub = "ai4castinghub/hospitalization-forecast"
+data = "auxiliary-data/concatenated_hospitalization_data.csv"
+date_column = "time"
+whole_numbers = true             # bed counts: round outwards from the median
+locations = ["Ontario", "Central", "East", "North East", "North West", "Toronto", "West"]
+[ontario-beds.targets]           # hub's target name = column in the data
+"wk inc covid hosp" = "covid"
+"wk inc flu hosp" = "flu"
+"wk inc rsv hosp" = "rsv"
+
+[canada-labs]
+hub = "ai4castinghub/rvdss-forecast"
+data = "auxiliary-data/concatenated_rvdss_data.csv"
+date_column = "time_value"
+whole_numbers = false            # percent of lab tests that are positive
+maximum = 100
+locations = ["ca", "ab", "bc", "mb", "nb", "nl", "ns", "nt", "nu", "on", "pe", "qc", "sk", "yt"]
+optional_locations = ["atlantic", "prairies", "territories"]
+[canada-labs.targets]
+"pct wk covid lab det" = "sarscov2_pct_positive"
+"pct wk flu lab det" = "flu_pct_positive"
+"pct wk rsv lab det" = "rsv_pct_positive"
