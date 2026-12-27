@@ -11,6 +11,10 @@ data = "auxiliary-data/concatenated_hospitalization_data.csv"
 date_column = "time"
 whole_numbers = true             # bed counts: round outwards from the median
 locations = ["Ontario", "Central", "East", "North East", "North West", "Toronto", "West"]
+[ontario-beds.submission]        # the names used in the hub: model-output/kawrydav-blend
+team = "kawrydav"
+model = "blend"
+fork = "kawrydav/hospitalization-forecast"   # pull requests to the hub come from this fork
 [ontario-beds.targets]           # hub's target name = column in the data
 "wk inc covid hosp" = "covid"
 "wk inc flu hosp" = "flu"

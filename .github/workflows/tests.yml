@@ -1,16 +1,26 @@
-name: tests
+name: Tests
+
 on: [push, pull_request, workflow_dispatch]
+
 permissions:
   contents: read
+
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: pip install -e ".[dev]"
-      - run: pytest
+      - run: pytest -q
       - run: python -m localecanada update
+      - name: Practice forecast
+        run: python -m localecanada weekly --practice practice
+      - name: Check the hub token
+        if: github.event_name != 'pull_request'
+        env:
+          CANADA_PR_TOKEN: ${{ secrets.CANADA_PR_TOKEN }}
+        run: python -m localecanada submit --check

@@ -1,0 +1,50 @@
+name: Weekly forecast
+
+on:
+  schedule:   # UTC. Tries from Friday noon to the deadline, Saturday 11:30 PM in Toronto (Sunday 04:30 UTC in winter, 03:30 in summer time).
+              # GitHub often starts scheduled runs late, or skips some; once a forecast is saved, later tries only make sure it was sent.
+    - cron: "17,47 17-23 * 1-5,11,12 5"
+    - cron: "17 0-6,13-19 * 1-5,11,12 6"
+    - cron: "17,47 20-23 * 1-5,11,12 6"
+    - cron: "17,47 0-3 * 1-5,11,12 0"
+  workflow_dispatch:   # the "Run workflow" button
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+
+      - name: Make the forecast
+        run: python -m localecanada weekly
+
+      - name: Save it
+        if: always()
+        run: |
+          git add forecasts
+          if git diff --cached --quiet; then echo "Nothing new to save"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Forecast made $(date -u '+%Y-%m-%d %H:%M UTC')"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Send it to the hub
+        if: always()
+        env:
+          CANADA_PR_TOKEN: ${{ secrets.CANADA_PR_TOKEN }}
+        run: python -m localecanada submit
