@@ -8,7 +8,8 @@ import pytest
 
 from localecanada import challenges, clues, hub_pr, ontario, weekly
 
-BEDS = challenges.load()["ontario-beds"]
+BOTH = challenges.load()
+BEDS = BOTH["ontario-beds"]
 at = lambda text: datetime.fromisoformat(text).replace(tzinfo=weekly.TORONTO)
 
 
@@ -42,7 +43,7 @@ def job(monkeypatch, tmp_path):
         monkeypatch.setattr(ontario, "newest", lambda folder: weeks)
         monkeypatch.setattr(ontario, "load", lambda folder: histories(weeks["beds"]))
         code = weekly.run(BEDS, at(now), folder=tmp_path)
-        return code, sorted(p.name for p in tmp_path.glob("*.csv"))
+        return code, sorted(p.name for p in (tmp_path / "ontario-beds").glob("*.csv"))
     return go
 
 
@@ -51,14 +52,14 @@ def test_job_waits_then_saves_once(job, tmp_path):
     assert job("2027-01-08 14:00", "2027-01-02", labs="2026-12-26") == (0, [])    # the lab numbers are still missing
     code, files = job("2027-01-08 18:00", "2027-01-02")
     assert code == 0 and files == ["2027-01-09-kawrydav-blend.csv"]
-    before = (tmp_path / files[0]).read_bytes()
-    assert job("2027-01-09 12:00", "2027-01-02")[0] == 0 and (tmp_path / files[0]).read_bytes() == before
+    before = (tmp_path / "ontario-beds" / files[0]).read_bytes()
+    assert job("2027-01-09 12:00", "2027-01-02")[0] == 0 and (tmp_path / "ontario-beds" / files[0]).read_bytes() == before
 
 
 def test_job_goes_ahead_on_saturday_without_an_update(job, tmp_path):
     assert job("2027-01-02 15:59", "2026-12-12")[1] == []
     assert job("2027-01-02 16:00", "2026-12-12")[1] == ["2027-01-02-kawrydav-blend.csv"]
-    t = pd.read_csv(tmp_path / "2027-01-02-kawrydav-blend.csv")
+    t = pd.read_csv(tmp_path / "ontario-beds" / "2027-01-02-kawrydav-blend.csv")
     assert len(t) == 3 * 7 * 4 * 7 and set(t.target_end_date) == {"2027-01-02", "2027-01-09", "2027-01-16", "2027-01-23"}
 
 
@@ -82,11 +83,12 @@ def test_a_unit_without_a_number_keeps_its_previous_one():
         ontario.admissions(t[t["Public health unit"] != "Ontario"], t[t["Public health unit"] != "Ontario"], "flu")
 
 
-def test_metadata_fits_the_hubs_form():
-    path, content = hub_pr.metadata(BEDS)
+@pytest.mark.parametrize("challenge", BOTH.values(), ids=BOTH)
+def test_metadata_fits_the_hubs_form(challenge):
+    path, content = hub_pr.metadata(challenge)
     fields = dict(re.findall(r'^(\w+): "?(.*?)"?$', content.decode(), re.M))
     assert path == "model-metadata/kawrydav-blend.yml"
-    assert f"{fields['team_abbr']}-{fields['model_abbr']}" == weekly.model_id(BEDS)
+    assert f"{fields['team_abbr']}-{fields['model_abbr']}" == weekly.model_id(challenge)
     assert len(fields["methods"]) <= 200 and fields["license"] == "CC-BY-4.0"
     assert json.loads(re.search(r"model_contributors: (\[.*?\n\])", content.decode(), re.S)[1])[0]["email"] == "kawrydav@gmail.com"
 
@@ -120,13 +122,15 @@ class FakeHub:
         raise AssertionError(path)
 
 
-def test_sends_one_pull_request_with_forecast_and_metadata(tmp_path, capsys):
-    (tmp_path / "2027-01-02-kawrydav-blend.csv").write_text("x")
+@pytest.mark.parametrize("challenge", BOTH.values(), ids=BOTH)
+def test_sends_one_pull_request_with_forecast_and_metadata(challenge, tmp_path, capsys):
+    (tmp_path / challenge["name"]).mkdir()
+    (tmp_path / challenge["name"] / "2027-01-02-kawrydav-blend.csv").write_text("x")
     gh = FakeHub()
     for now in ("2027-01-02 17:00", "2027-01-02 18:00"):
-        assert hub_pr.submit(BEDS, gh, at(now), folder=tmp_path) == 0
-    assert len(gh.prs) == 1 and gh.prs[0]["repo"] == "/repos/ai4castinghub/hospitalization-forecast/pulls"
+        assert hub_pr.submit(challenge, gh, at(now), folder=tmp_path) == 0
+    assert len(gh.prs) == 1 and gh.prs[0]["repo"] == f"/repos/{challenge['hub']}/pulls"
     assert {k[2] for k in gh.files} == {"model-metadata/kawrydav-blend.yml", "model-output/kawrydav-blend/2027-01-02-kawrydav-blend.csv"}
     assert "unchanged" in capsys.readouterr().out
-    hub_pr.submit(BEDS, FakeHub(), at("2027-01-02 23:31"), folder=tmp_path)
+    hub_pr.submit(challenge, FakeHub(), at("2027-01-02 23:31"), folder=tmp_path)
     assert "Not sending" in capsys.readouterr().out

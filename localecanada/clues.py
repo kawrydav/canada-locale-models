@@ -19,6 +19,14 @@ class History:
     lab: pd.Series
     seasonal: bool = True   # COVID keeps to no season: no time of year, and summer counts like the rest
 
+    @property
+    def main(self):
+        """What is forecast."""
+        return self.beds
+
+    def table(self, place):
+        return table(self, place)
+
 
 def table(h, place):
     """(weeks, log beds, clues) with one row per week; unknown clues are nan."""

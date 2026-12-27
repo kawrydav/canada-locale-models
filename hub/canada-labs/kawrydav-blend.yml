@@ -1,0 +1,21 @@
+team_name: "David Kawrykow"
+team_abbr: "kawrydav"
+model_name: "Blend of quantile and regression boosted trees"
+model_abbr: "blend"
+model_version: "1.0"
+model_contributors: [
+  {
+    "name": "David Kawrykow",
+    "affiliation": "Independent",
+    "email": "kawrydav@gmail.com"
+  }
+]
+website_url: "https://github.com/kawrydav/canada-locale-models"
+repo_url: "https://github.com/kawrydav/canada-locale-models"
+license: "CC-BY-4.0"
+designated_model: true
+data_inputs: "From this hub: percent positive for influenza, COVID-19 and RSV, all past seasons since 2013. For training only: percent positive in the 10 US health regions (CDC NREVSS and FluView)."
+methods: "Weighted average of LightGBM quantile trees (75%) and LightGBM regression trees (25%), predicting log growth from recent local and national positivity. Also trained on US regions."
+methods_long: "Both parts predict the change in the log of percent positive from the newest week to the target week, one model per number of weeks ahead, trained on all Canadian places, 10 US health regions and all three viruses together. Inputs: the place's growth in the last two weeks, its level against the last four weeks, against its own average and against the national level, national growth in the last two weeks, how much the place usually jumps from week to week, and (influenza and RSV only) the time of year. (1) Quantile trees, one LightGBM model per quantile, 0.75; (2) LightGBM regression trees with a small correction per place, with a range from their misses in seasons they were not trained on, 0.25. The shares were chosen on the 2024-25 and 2025-26 seasons. Spatial correlation enters only through the national inputs and the pooled training. A place without a number for the newest week gets our own estimate from national growth and its past."
+ensemble_of_models: true
+ensemble_of_hub_models: false

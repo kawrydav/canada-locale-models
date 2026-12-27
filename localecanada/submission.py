@@ -13,6 +13,8 @@ def table(forecast, reference, challenge):
     if challenge["whole_numbers"]:  # the hub's rule: down below the median, up above it
         q_ = np.array(q)
         values = np.where(q_ < 0.5, np.floor(values), np.where(q_ > 0.5, np.ceil(values), np.floor(values + 0.5)))
+    else:
+        values = np.round(values, 2)
     wide = pd.concat([forecast[["target", "location", "horizon"]].reset_index(drop=True), pd.DataFrame(values, columns=q)], axis=1)
     t = wide.melt(["target", "location", "horizon"], q, "output_type_id", "value")
     t["reference_date"] = reference.date().isoformat()

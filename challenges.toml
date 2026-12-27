@@ -9,12 +9,19 @@ last_round = 2027-05-29
 hub = "ai4castinghub/hospitalization-forecast"
 data = "auxiliary-data/concatenated_hospitalization_data.csv"
 date_column = "time"
+check_from = 30                  # warn about forecasts far from the latest number, if that is at least this
 whole_numbers = true             # bed counts: round outwards from the median
 locations = ["Ontario", "Central", "East", "North East", "North West", "Toronto", "West"]
 [ontario-beds.submission]        # the names used in the hub: model-output/kawrydav-blend
 team = "kawrydav"
 model = "blend"
 fork = "kawrydav/hospitalization-forecast"   # pull requests to the hub come from this fork
+[ontario-beds.mix]               # shares of the five models, as in our US flu model
+own_past = 0.12
+shared_start = 0.23
+trees = 0.10
+qtrees = 0.46
+flat = 0.09
 [ontario-beds.targets]           # hub's target name = column in the data
 "wk inc covid hosp" = "covid"
 "wk inc flu hosp" = "flu"
@@ -24,10 +31,18 @@ fork = "kawrydav/hospitalization-forecast"   # pull requests to the hub come fro
 hub = "ai4castinghub/rvdss-forecast"
 data = "auxiliary-data/concatenated_rvdss_data.csv"
 date_column = "time_value"
+check_from = 5
 whole_numbers = false            # percent of lab tests that are positive
 maximum = 100
 locations = ["ca", "ab", "bc", "mb", "nb", "nl", "ns", "nt", "nu", "on", "pe", "qc", "sk", "yt"]
 optional_locations = ["atlantic", "prairies", "territories"]
+[canada-labs.submission]
+team = "kawrydav"
+model = "blend"
+fork = "kawrydav/rvdss-forecast"
+[canada-labs.mix]                # chosen on 2024-25 and 2025-26: each year alone gave about the same shares
+qtrees = 0.75
+trees = 0.25
 [canada-labs.targets]
 "pct wk covid lab det" = "sarscov2_pct_positive"
 "pct wk flu lab det" = "flu_pct_positive"

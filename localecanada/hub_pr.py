@@ -97,7 +97,7 @@ def metadata(challenge: dict) -> tuple[str, bytes]:
 
 def saved(challenge: dict, now: datetime, folder: Path | None = None) -> Path:
     """Where this round's forecast is kept."""
-    return Path(folder or ROOT / "forecasts" / challenge["name"]) / file_name(challenge, current_round(now))
+    return Path(folder or ROOT / "forecasts") / challenge["name"] / file_name(challenge, current_round(now))
 
 
 def submit(challenge: dict, gh: GitHub, now: datetime, folder: Path | None = None) -> int:

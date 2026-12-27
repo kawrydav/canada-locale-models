@@ -1,4 +1,4 @@
-"""The blend from flusight-locale-models, for Ontario beds: five models that predict how much beds will grow from the newest week.
+"""The blend from flusight-locale-models, for beds and lab positivity: five models that predict growth from the newest week.
 
 own_past: ridge regression on the place's own past. shared_start: starts from weights learned on all places of the same virus.
 trees: LightGBM trees plus a small own correction. qtrees: one set of trees per quantile. flat: no change.
@@ -8,9 +8,10 @@ Trained once with `train`, then used for any later week with `forecast`.
 import lightgbm as lgb
 import numpy as np
 
-from ..clues import table, week_weights
+from ..clues import week_weights
 
-WEIGHTS = {"own_past": 0.12, "shared_start": 0.23, "trees": 0.10, "qtrees": 0.46, "flat": 0.09}   # as for US flu, not refitted
+WEIGHTS = {   # the shares in the blend; each challenge has its own in challenges.toml
+    "own_past": 0.12, "shared_start": 0.23, "trees": 0.10, "qtrees": 0.46, "flat": 0.09}
 SETTINGS = dict(objective="regression", learning_rate=0.06, num_leaves=15, min_data_in_leaf=60, feature_fraction=0.7,
                 bagging_fraction=0.7, bagging_freq=1, lambda_l2=5, seed=1, deterministic=True, force_row_wise=True, num_threads=1, verbose=-1)
 ROUNDS, PENALTY, PULL, GROUPS, MIN_WEEKS = 120, 1.0, 300.0, 3, 40
@@ -41,8 +42,8 @@ class Blend:
     def _train_step(self, histories, step):
         rows = {}
         for k, (virus, h) in enumerate(histories.items()):
-            for place in h.beds:
-                weeks, beds, X = table(h, place)
+            for place in h.main:
+                weeks, beds, X = h.table(place)
                 y, X, w = beds[step:] - beds[:-step], X[:-step], week_weights(h, weeks)[:-step]
                 season = np.asarray(weeks.year - (weeks.month < 8))[:-step]
                 ok = np.isfinite(X).all(axis=1) & np.isfinite(y)
@@ -82,9 +83,9 @@ class Blend:
         return out, grow(everything), [grow(everything, objective="quantile", alpha=float(a)) for a in self.levels]
 
     def forecast(self, virus, h, place, step, parts=False):
-        """Quantiles of beds `step` weeks after the newest week of h."""
+        """Quantiles `step` weeks after the newest week of h."""
         fits, trees, quantile_trees = self.steps[step]
-        _, beds, X = table(h, place)
+        _, beds, X = h.table(place)
         now, last = X[-1:], beds[-1]
         if not (np.isfinite(now).all() and np.isfinite(last)):
             raise ValueError(f"{virus} {place}: missing data in the newest weeks")

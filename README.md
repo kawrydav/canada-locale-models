@@ -4,7 +4,7 @@ Weekly forecasts for the two challenges of the [AI4Casting Hub](https://4casting
 Sister project of [flusight-locale-models](https://github.com/kawrydav/flusight-locale-models) and
 [covid-locale-models](https://github.com/kawrydav/covid-locale-models), which forecast for the US.
 
-**Status:** Ontario beds: model and weekly job ready, first forecast planned for January 2, 2027. Canada-wide lab positivity: not started.
+**Status:** both challenges are ready, first forecasts planned for January 2, 2027.
 
 | | `ontario-beds` | `canada-labs` |
 |---|---|---|
@@ -19,12 +19,14 @@ until May 29, 2027. New data comes out on Friday mornings and runs through the S
 
 | File | What it does |
 |---|---|
-| `challenges.toml` | Settings of both challenges: places, targets, quantiles, season |
+| `challenges.toml` | Settings of both challenges: places, targets, quantiles, season, shares of the five models |
 | `localecanada/data.py` | Downloads and reads the target data |
 | `localecanada/cleaning.py`, `known-errors.csv` | Replaces missing or clearly wrong numbers with the previous week's |
 | `localecanada/clues.py` | What the models see: beds, admissions and lab positivity |
 | `localecanada/models/blend.py` | The blend of five models, ported from the US flu model |
-| `localecanada/ontario.py` | Downloads and prepares all inputs for Ontario beds |
+| `localecanada/ontario.py`, `labs.py` | Download and prepare the inputs of each challenge |
+| `localecanada/projection.py` | Our own estimate for Ontario numbers that are not out yet |
+| `us-positivity.csv` | US lab positivity by region, extra places for the labs model to learn from |
 | `localecanada/weekly.py`, `hub_pr.py` | The weekly job: make the forecast, send it to the hub as a pull request |
 | `localecanada/submission.py` | Writes and checks a file in the hubs' format |
 | `localecanada/scoring.py` | The hubs' score |
@@ -41,9 +43,9 @@ Needs Python 3.11 or newer.
 
 ## Weekly forecasts
 
-On Fridays and Saturdays GitHub runs `python -m localecanada weekly` many times (`.github/workflows/weekly.yml`). Once beds, admissions and lab numbers for
-the past week are all out, it saves one forecast in `forecasts/`, which is never changed afterwards, and sends it to the hub as a pull request from the fork
-named in `challenges.toml`. If the update has not come by Saturday 4 PM Toronto time (holidays), it forecasts from the newest numbers there are.
+On Fridays and Saturdays GitHub runs `python -m localecanada weekly` many times (`.github/workflows/weekly.yml`). Once a
+challenge's numbers for the past week are out, it saves one forecast in `forecasts/`, which is never changed afterwards, and sends it to that hub as a pull
+request from the fork named in `challenges.toml`. If the update has not come by Saturday 4 PM Toronto time (holidays), it forecasts from the newest numbers there are.
 Sending needs a GitHub token with `public_repo` access, saved as the repository secret `CANADA_PR_TOKEN`.
 
     python -m localecanada weekly --practice practice   # rehearse, sends nothing
@@ -51,6 +53,7 @@ Sending needs a GitHub token with `public_repo` access, saved as the repository 
 ## Data
 
 The data belongs to Public Health Ontario and the Public Health Agency of Canada. It is downloaded from the hubs when needed and not stored here.
+`us-positivity.csv` comes from the CDC (NREVSS and FluView), US federal data in the public domain.
 
 ## License
 
