@@ -52,3 +52,14 @@ def test_trouble_with_one_challenge_does_not_stop_the_other(bad, capsys):
             raise OSError("no connection")
         done.append(c["name"])
     assert main.each({n: {"name": n} for n in ("first", "second")}, job) == 1 and len(done) == 1
+
+
+def test_past_seasons_fill_in_but_the_latest_file_goes_first(tmp_path):
+    old = pd.read_csv("past-labs.csv", parse_dates=["week"])
+    assert set(old.series) == set(labs.COLUMNS) and (old.week.dt.day_of_week == 5).all() and not old.duplicated(["series", "week"]).any()
+    values = old.set_index(["series", "week"])[labs.PLACES].stack().dropna()
+    assert (values >= 0).all() and list(values.index[values > 100]) == [("flu_pct_positive", pd.Timestamp("2018-01-06"), "nl")]   # 112.5 in the source
+    week = old[old.series == "flu_pct_positive"].dropna(subset=["ca", "on"]).week.iloc[-1]
+    pd.DataFrame({"time_value": [f"{week.date()}"], "geo_value": "ca", "Season": "2024-2025", **dict.fromkeys(labs.COLUMNS, 77.0)}).to_csv(tmp_path / "labs.csv")
+    now = labs.canada(tmp_path)["flu_pct_positive"]
+    assert now.ca[week] == 77 and now.on[week] == old[(old.series == "flu_pct_positive") & (old.week == week)].on.item()

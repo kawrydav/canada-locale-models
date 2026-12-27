@@ -7,6 +7,7 @@ from localecanada import download
 
 
 def replies(monkeypatch, *answers):
+    download.fetch.cache_clear()
     left, waited = list(answers), []
 
     def urlopen(url, timeout):
@@ -26,6 +27,11 @@ def http(code):
 def test_tries_again_after_short_trouble(monkeypatch):
     left, waited = replies(monkeypatch, http(503), TimeoutError(), b"numbers")
     assert download.fetch("x") == b"numbers" and waited == [5, 20] and not left
+
+
+def test_downloads_the_same_file_once(monkeypatch):
+    replies(monkeypatch, b"numbers")
+    assert download.fetch("x") == download.fetch("x") == b"numbers"
 
 
 def test_gives_up_in_the_end(monkeypatch):

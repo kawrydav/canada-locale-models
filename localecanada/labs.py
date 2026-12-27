@@ -2,6 +2,9 @@
 
 The 10 US health regions are extra places to learn from (us-positivity.csv, from the CDC, public domain). They are never forecast,
 so that file does not need to be kept up to date.
+
+past-labs.csv: percent positive in past seasons, a fixed copy: August 2013 to August 2019, and the 2023-24 and 2024-25 seasons, where the latest
+file lacks most provinces' flu and RSV (there the percentages are positive tests divided by tests). Source: see README.md.
 """
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,12 +19,8 @@ from .download import fetch
 from .models.blend import PENALTY, ridge
 
 RAW = "https://raw.githubusercontent.com/ai4castinghub/rvdss-forecast/"
-ARCHIVE = RAW + "de414e8424d608beb6856471d34a5e99a89898b4/auxiliary-data/target-data-archive/"   # past seasons, always the same version
 FILES = {"labs.csv": RAW + "main/auxiliary-data/concatenated_rvdss_data.csv"}   # August 2019 on
-OLD = {f"labs-{y}.csv": f"{ARCHIVE}season_{y}_{y + 1}/target_rvdss_data.csv" for y in range(2013, 2019)}
-# labs.csv lacks most provinces' flu and RSV in these two seasons; the counts of tests are there
-COUNTS = {f"labs-counts-{y}.csv": f"{ARCHIVE}season_{y}_{y + 1}/respiratory_detections.csv" for y in (2023, 2024)}
-COLUMNS = {"flu_pct_positive": "flu", "sarscov2_pct_positive": "sarscov2", "rsv_pct_positive": "rsv"}   # column in labs.csv: name in the counts
+COLUMNS = {"flu_pct_positive": "flu", "sarscov2_pct_positive": "sarscov2", "rsv_pct_positive": "rsv"}   # column in labs.csv: name in cleaning.py
 COVID = "sarscov2_pct_positive"
 PLACES = ["ca", "ab", "bc", "mb", "nb", "nl", "ns", "nt", "nu", "on", "pe", "qc", "sk", "yt", "atlantic", "prairies", "territories"]
 NATION, US = "ca", "US"
@@ -52,34 +51,23 @@ class LabHistory:
 
 
 def update(folder=ROOT / "data"):
-    """Download the latest file, and past seasons if they are not there yet. A file is only replaced by a complete download."""
+    """Download the latest file. An existing file is only replaced by a complete download."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    for name, url in {**FILES, **OLD, **COUNTS}.items():
-        path = folder / name
-        if name not in FILES and path.exists():
-            continue
-        content = fetch(url)
-        part = path.with_suffix(".part")
-        part.write_bytes(content)
-        part.replace(path)
+    for name, url in FILES.items():
+        part = (folder / name).with_suffix(".part")
+        part.write_bytes(fetch(url))
+        part.replace(folder / name)
 
 
-def canada(folder):
-    """{column: percent positive by week and place} as in the files."""
-    folder = Path(folder)
-    newest = pd.read_csv(folder / "labs.csv").sort_values("Season", kind="stable")   # a week in two seasons: the newer one counts
-    t = pd.concat([pd.read_csv(folder / name) for name in OLD] + [newest])
+def canada(folder, past=ROOT / "past-labs.csv"):
+    """{column: percent positive by week and place}. A number in the latest file goes before one in past-labs.csv."""
+    t = pd.read_csv(Path(folder) / "labs.csv").sort_values("Season", kind="stable")   # a week in two seasons: the newer one counts
     t["place"], t["week"] = t.geo_value.replace("yk", "yt"), pd.to_datetime(t.time_value)
-    counts = pd.concat([pd.read_csv(folder / name, encoding="latin-1", low_memory=False) for name in COUNTS])
-    counts = counts[counts.geo_value.isin(PLACES)].sort_values("issue", kind="stable")
-    counts["week"] = pd.to_datetime(counts.time_value)
-    out = {}
-    for column, name in COLUMNS.items():
+    old, out = pd.read_csv(past, parse_dates=["week"]), {}
+    for column in COLUMNS:
         x = t.dropna(subset=[column]).drop_duplicates(["week", "place"], keep="last").pivot(index="week", columns="place", values=column)
-        c = counts.dropna(subset=[f"{name}_tests", f"{name}_positive_tests"]).drop_duplicates(["week", "geo_value"], keep="last")
-        c = c[c[f"{name}_tests"] > 0].set_index(["week", "geo_value"])
-        out[column] = x.combine_first((100 * c[f"{name}_positive_tests"] / c[f"{name}_tests"]).unstack())[PLACES]
+        out[column] = x.combine_first(old[old.series == column].set_index("week").drop(columns="series"))[PLACES]
     return out
 
 

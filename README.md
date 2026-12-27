@@ -28,6 +28,7 @@ until May 29, 2027. New data comes out on Friday mornings and runs through the S
 | `localecanada/projection.py` | Our own estimate for Ontario numbers that are not out yet |
 | `us-positivity.csv` | US lab positivity by region, extra places for the labs model to learn from |
 | `localecanada/download.py` | Downloads files, trying again after network trouble |
+| `past-labs.csv` | Lab positivity in Canada in past seasons, a fixed copy |
 | `localecanada/training.py` | Trains the blend; for COVID, two versions that are averaged |
 | `localecanada/europe.py`, `europe-covid-positivity.csv` | COVID lab positivity in 22 European countries, extra places for the labs model |
 | `localecanada/us_beds.py`, `us-beds.csv` | Hospital beds in the US states, extra places for the beds model to learn from |
@@ -56,7 +57,11 @@ Sending needs a GitHub token with `public_repo` access, saved as the repository 
 
 ## Data
 
-The data belongs to Public Health Ontario and the Public Health Agency of Canada. It is downloaded from the hubs when needed and not stored here.
+The data belongs to Public Health Ontario and the Public Health Agency of Canada. It is downloaded from the hubs when needed and not stored here, except for past seasons of
+lab positivity: `past-labs.csv` is a copy of numbers from the *Respiratory Virus Detections in Canada* reports of the Public Health Agency of Canada
+([source](https://www.canada.ca/en/public-health/services/surveillance/respiratory-virus-detections-canada.html)), as collected by the
+[AI4Casting Hub](https://github.com/ai4castinghub/rvdss-forecast) (MIT License). It is an unofficial copy, for non-commercial use, not made with or endorsed
+by the Agency. Changes: only percent positive is kept, for 2023-25 worked out from the counts of tests, and a few mistyped dates are left out.
 `us-positivity.csv` (NREVSS and FluView) and `us-beds.csv` (NHSN) come from the CDC, US federal data in the public domain.
 `europe-covid-positivity.csv`: dataset provided by ECDC based on data provided by public health authorities, scientific institutes or health care
 providers in the relevant reporting countries and/or by WHO ([source](https://github.com/EU-ECDC/Respiratory_viruses_weekly_data)). Changes made: see `localecanada/europe.py`.

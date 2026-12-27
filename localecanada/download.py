@@ -1,4 +1,5 @@
-"""Downloads a file, trying again after short network trouble."""
+"""Downloads a file, trying again after short network trouble. The same file is downloaded once per run."""
+import functools
 import http.client
 import time
 import urllib.error
@@ -7,6 +8,7 @@ import urllib.request
 WAITS = (5, 20, 60)   # seconds before the second, third and fourth try
 
 
+@functools.lru_cache(maxsize=None)
 def fetch(url, timeout=90):
     for wait in (*WAITS, None):
         try:
