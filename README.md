@@ -4,7 +4,7 @@ Weekly forecasts for the two challenges of the [AI4Casting Hub](https://4casting
 Sister project of [flusight-locale-models](https://github.com/kawrydav/flusight-locale-models) and
 [covid-locale-models](https://github.com/kawrydav/covid-locale-models), which forecast for the US.
 
-**Status:** being set up. No model and no forecast yet.
+**Status:** being set up. A first model for Ontario beds is being tested; no forecast sent yet.
 
 | | `ontario-beds` | `canada-labs` |
 |---|---|---|
@@ -21,7 +21,9 @@ until May 29, 2027. New data comes out on Friday mornings and runs through the S
 |---|---|
 | `challenges.toml` | Settings of both challenges: places, targets, quantiles, season |
 | `localecanada/data.py` | Downloads and reads the target data |
-| `localecanada/models/` | The models |
+| `localecanada/cleaning.py`, `known-errors.csv` | Replaces missing or clearly wrong numbers with the previous week's |
+| `localecanada/clues.py` | What the models see: beds, admissions and lab positivity |
+| `localecanada/models/blend.py` | The blend of five models, ported from the US flu model |
 | `localecanada/submission.py` | Writes and checks a file in the hubs' format |
 | `localecanada/scoring.py` | The hubs' score |
 | `hub/` | Our model descriptions for the hubs |
