@@ -39,8 +39,9 @@ made no clear difference, and the test of Chronos-3 was not finished.
 | `past-labs.csv` | Lab positivity in Canada in past seasons, a fixed copy |
 | `localecanada/training.py` | Trains the blend; for COVID, two versions that are averaged |
 | `localecanada/europe.py`, `europe-covid-positivity.csv` | COVID lab positivity in 22 European countries, extra places for the labs model |
-| `localecanada/network.py`, `us-admissions.csv` | Neural networks, half of the forecast in both challenges; also learn from beds and admissions in the US states, and from labs in the US and Europe |
+| `localecanada/network.py`, `us-admissions.csv` | Neural networks, half of the forecast in both challenges; also learn from beds and admissions in the US states and Scotland, and from labs in the US and Europe |
 | `localecanada/us_beds.py`, `us-beds.csv` | Hospital beds in the US states, extra places for the beds model to learn from |
+| `localecanada/scotland.py`, `scotland.csv` | Hospital beds, admissions and lab positivity in Scotland's health boards, more extra places for the beds model |
 | `localecanada/weekly.py`, `hub_pr.py` | The weekly job: make the forecast, send it to the hub as a pull request |
 | `localecanada/submission.py` | Writes and checks a file in the hubs' format |
 | `localecanada/scoring.py` | The hubs' score |
@@ -78,6 +79,8 @@ by the Agency. Changes: only percent positive is kept, for 2023-25 worked out fr
 `us-positivity.csv` (NREVSS and FluView) and `us-beds.csv` and `us-admissions.csv` (NHSN) come from the CDC, US federal data in the public domain.
 `europe-covid-positivity.csv`: dataset provided by ECDC based on data provided by public health authorities, scientific institutes or health care
 providers in the relevant reporting countries and/or by WHO ([source](https://github.com/EU-ECDC/Respiratory_viruses_weekly_data)). Changes made: see `localecanada/europe.py`.
+`scotland.csv`: source Public Health Scotland, [Viral Respiratory Diseases (Including Influenza and COVID-19) Data in Scotland](https://www.opendata.nhs.scot/dataset/viral-respiratory-diseases-including-influenza-and-covid-19-data-in-scotland),
+licensed under the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Changes made: see `localecanada/scotland.py`.
 
 ### Corrections
 

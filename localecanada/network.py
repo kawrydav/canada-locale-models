@@ -3,7 +3,7 @@
 Each is one network for flu, COVID and RSV. It sees the blend's clues plus the last seven weeks of the place and of the whole province or country (for
 beds also of admissions), and predicts all quantiles of the growth for all weeks ahead at once, trained on the interval score of the log numbers.
 First it learns from our places and places abroad together, then from ours alone. The average of several networks that differ only in their random start.
-Beds: abroad are hospital beds (us_beds.py) and hospital admissions in the US states. Labs: US health regions and, for COVID, Europe (europe.py).
+Beds: abroad are hospital beds and admissions in the US states (us_beds.py) and Scotland (scotland.py). Labs: US health regions and, for COVID, Europe (europe.py).
 
 us-admissions.csv: weekly admissions by state for the three viruses, from the CDC (NHSN, as in the target data of its flu, COVID-19 and RSV forecast
 hubs), public domain. A fixed copy up to December 12, 2026: only past weeks are learned from. RSV from November 9, 2024, when reporting became mandatory.
@@ -23,7 +23,8 @@ from .clues import NAMES, PROVINCE, table, week_weights
 LEVELS = np.array([0.01, 0.025, *np.arange(0.05, 0.951, 0.05), 0.975, 0.99]).round(3)
 BACK, LIMIT = 7, 5.0
 LEVEL_CLUES = [NAMES.index(n) for n in ("beds level", "lab level", "lab vs beds")]
-MIN_WEEKS = 20   # states with fewer weeks of admissions are left out
+MIN_WEEKS = 20   # places with fewer weeks of admissions are left out
+WHOLE = ("US", "Scotland")   # the columns with a whole country
 
 
 class Unavailable(ValueError):
@@ -82,7 +83,7 @@ class Network:
     decay: float = 0.01
     rate: float = 0.004
     batch: int = 512
-    passes_all: int = 14       # over Ontario and the US states
+    passes_all: int = 14       # over Ontario and the places abroad
     passes_own: int = 6        # then over Ontario only, at a quarter of the learning rate
     others_per_row: int = 8
     maximum: float = np.inf
@@ -156,27 +157,33 @@ class Network:
 
 
 class Beds(Network):
-    """Ontario beds; also learns from beds and admissions in the US states."""
+    """Ontario beds; also learns from beds and admissions in the US states and Scotland."""
 
     def see(self, h, place):
         _, clues, X = place_rows(h, place)
         return np.c_[clues, X], X[:, BACK]
 
-    def lessons(self, histories, states, us):
-        """states: {virus: {state: History}} of beds. us: {virus: admissions table}."""
-        own, beds, adm = [], [], []
+    def lessons(self, histories, abroad, admissions):
+        """abroad: [{virus: {place: History}}] of beds, one per country. admissions: [{virus: table}], with the whole country as one of the columns."""
         n = len(NAMES) + len(LEVEL_CLUES)
         full = n + np.r_[0:8, 15:22]   # own and national recent weeks
-        for k, (virus, h) in enumerate(histories.items()):
-            rows = lambda weeks, clues, X, source, *limits: usable(np.c_[clues, X], growth(X[:, BACK], self.steps), week_weights(source, weeks), k, *limits)
-            own += [rows(*place_rows(h, place), h, n + np.r_[0, 7, 15]) for place in h.main]
-            beds += [rows(*place_rows(source, state), source, full, 3) for state, source in states[virus].items()]
-            country = np.log1p(us[virus]["US"]).to_numpy(float)
-            for state in us[virus].columns.drop("US"):
-                a, weeks = us[virus][state], us[virus].index
-                if a.notna().sum() >= MIN_WEEKS:
-                    X = recent(weeks, np.log1p(a).to_numpy(float), np.full(len(a), np.nan), country, h.seasonal)
-                    adm.append(rows(weeks, np.full((len(a), n), np.nan), X, h, full, 3))
+
+        def rows(k, weeks, clues, X, source, *limits):
+            return usable(np.c_[clues, X], growth(X[:, BACK], self.steps), week_weights(source, weeks), k, *limits)
+
+        viruses = list(enumerate(histories.items()))
+        own = [rows(k, *place_rows(h, place), h, n + np.r_[0, 7, 15]) for k, (_, h) in viruses for place in h.main]
+        beds = [rows(k, *place_rows(h, place), h, full, 3) for places in abroad for k, (virus, _) in viruses for place, h in places[virus].items()]
+        adm = []
+        for tables in admissions:
+            for k, (virus, h) in viruses:
+                t = tables[virus]
+                whole = next(c for c in WHOLE if c in t)
+                country = np.log1p(t[whole]).to_numpy(float)
+                for place in t.columns.drop(whole):
+                    if t[place].notna().sum() >= MIN_WEEKS:
+                        X = recent(t.index, np.log1p(t[place]).to_numpy(float), np.full(len(t), np.nan), country, h.seasonal)
+                        adm.append(rows(k, t.index, np.full((len(t), n), np.nan), X, h, full, 3))
         return own, [beds, adm]
 
 

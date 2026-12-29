@@ -11,21 +11,26 @@ from dataclasses import replace
 
 import numpy as np
 
-from . import europe, network, us_beds
+from . import europe, network, scotland, us_beds
 from .models.blend import Blend
 
 
 class Forecaster:
     def __init__(self, challenge, histories, steps):
         blend = lambda h, extra: Blend(challenge["quantiles"], challenge["mix"]).train(h, steps=steps, extra=extra)
-        extra = us_beds.load() if challenge.get("learn_from_us_beds") else {}
+        abroad, admissions = [], []   # places only to learn from, for the beds
+        if challenge.get("learn_from_us_beds"):
+            abroad, admissions = [us_beds.load()], [network.admissions()]
+        if challenge.get("learn_from_scotland"):
+            abroad, admissions = [*abroad, scotland.load()], [*admissions, scotland.admissions()]
+        extra = {virus: {place: h for places in abroad for place, h in places[virus].items()} for virus in histories} if abroad else {}
         main = blend(histories, extra)
         self.quantiles, self.histories = challenge["quantiles"], histories
         self.share, self.network = challenge.get("network_share", 0), None
         if self.share:
             try:
-                kind, abroad = (network.Beds, (extra, network.admissions())) if extra else (network.Labs, (europe.load(),))
-                self.network = kind(steps=max(6, *steps)).train(histories, *abroad)
+                kind, lessons = (network.Beds, (abroad, admissions)) if abroad else (network.Labs, (europe.load(),))
+                self.network = kind(steps=max(6, *steps)).train(histories, *lessons)
             except Exception as e:   # the blend goes on alone
                 print(f"CHECK: the forecast is made without the neural network: {e}")
         self.parts = {virus: [(main, h)] for virus, h in histories.items()}   # the blends to average, each with the history it reads

@@ -44,7 +44,7 @@ def test_inputs_use_no_later_week():
 
 def test_forecasts_are_ordered_sensible_and_repeatable():
     pytest.importorskip("torch")
-    make = lambda: network.Beds(seeds=1, passes_all=2, passes_own=1).train(HISTORIES, STATES, US)
+    make = lambda: network.Beds(seeds=1, passes_all=2, passes_own=1).train(HISTORIES, [STATES], [US])
     one, two = make(), make()
     for virus, h in HISTORIES.items():
         for step in (1, 6):
