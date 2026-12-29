@@ -15,6 +15,14 @@ Sister project of [flusight-locale-models](https://github.com/kawrydav/flusight-
 Both cover flu, COVID and RSV, for the current week and the next three, as 7 quantiles. Forecasts are due on Saturdays at 11:30 PM Toronto time,
 until May 29, 2027. New data comes out on Friday mornings and runs through the Saturday before.
 
+## No ready-made forecasting models
+
+We decided on December 29, 2026 not to use pretrained, general-purpose forecasting models such as Amazon's Chronos. Anyone can run those as they
+are. These forecasts are meant to come from our own choice and combination of data, clues, corrections and models, all trained here on data about
+respiratory viruses. Standard building blocks such as regression, LightGBM and PyTorch are used, but nothing that arrives already trained. In tests
+of the Ontario beds in December 2026, mixing in Chronos-2 or Chronos-3 also made the forecast worse over the past two years; for the lab tests, Chronos-2
+made no clear difference, and the test of Chronos-3 was not finished.
+
 ## Files
 
 | File | What it does |
