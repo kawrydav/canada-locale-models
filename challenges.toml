@@ -12,6 +12,8 @@ date_column = "time"
 check_from = 30                  # warn about forecasts far from the latest number, if that is at least this
 whole_numbers = true             # bed counts: round outwards from the median
 learn_from_us_beds = true        # US states as extra places in training (us_beds.py)
+network_share = 0.5              # the neural network's share of the forecast, the blend has the rest (network.py). Error against the blend alone,
+                                 # both retrained on 8 dates: 0.947 in the year from December 2024, 0.941 in the year after (58 rounds)
 average_covid_levels = true      # COVID: average of two blends (training.py)
 locations = ["Ontario", "Central", "East", "North East", "North West", "Toronto", "West"]
 [ontario-beds.submission]        # the names used in the hub: model-output/kawrydav-blend

@@ -4,12 +4,14 @@ Flu and RSV: one blend. COVID: the average of two blends. One compares the curre
 COVID has fallen from year to year, so against all past years it nearly always looks low and the first blend expects a rebound that does not
 come. The second goes wrong when COVID climbs above last year's level, as in fall 2026. Error for COVID, average against the first blend alone,
 trained once in December 2024 / December 2025: beds 0.92 / 0.97, labs (with Europe, see europe.py) 0.96 / 0.96; January to May 0.87 / 0.92 and 0.94 / 0.91.
+
+Ontario beds: a neural network (network.py) has half of the forecast for all three viruses.
 """
 from dataclasses import replace
 
 import numpy as np
 
-from . import europe, us_beds
+from . import europe, network, us_beds
 from .models.blend import Blend
 
 
@@ -18,6 +20,13 @@ class Forecaster:
         blend = lambda h, extra: Blend(challenge["quantiles"], challenge["mix"]).train(h, steps=steps, extra=extra)
         extra = us_beds.load() if challenge.get("learn_from_us_beds") else {}
         main = blend(histories, extra)
+        self.quantiles, self.histories = challenge["quantiles"], histories
+        self.share, self.network = challenge.get("network_share", 0), None
+        if self.share:
+            try:
+                self.network = network.Network(steps=max(6, *steps)).train(histories, extra, network.admissions())
+            except Exception as e:   # the blend goes on alone
+                print(f"CHECK: the forecast is made without the neural network: {e}")
         self.parts = {virus: [(main, h)] for virus, h in histories.items()}   # the blends to average, each with the history it reads
         if not challenge.get("average_covid_levels"):
             return
@@ -31,4 +40,7 @@ class Forecaster:
         self.parts[covid] = [(old, histories[covid]), (new, recent)]
 
     def forecast(self, virus, place, step):
-        return np.mean([model.forecast(virus, h, place, step) for model, h in self.parts[virus]], axis=0)
+        blend = np.mean([model.forecast(virus, h, place, step) for model, h in self.parts[virus]], axis=0)
+        if self.network is None:
+            return blend
+        return (1 - self.share) * blend + self.share * self.network.forecast(virus, self.histories[virus], place, step, self.quantiles)

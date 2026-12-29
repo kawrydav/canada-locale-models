@@ -31,6 +31,7 @@ until May 29, 2027. New data comes out on Friday mornings and runs through the S
 | `past-labs.csv` | Lab positivity in Canada in past seasons, a fixed copy |
 | `localecanada/training.py` | Trains the blend; for COVID, two versions that are averaged |
 | `localecanada/europe.py`, `europe-covid-positivity.csv` | COVID lab positivity in 22 European countries, extra places for the labs model |
+| `localecanada/network.py`, `us-admissions.csv` | Neural network, half of the Ontario forecast; also learns from beds and admissions in the US states |
 | `localecanada/us_beds.py`, `us-beds.csv` | Hospital beds in the US states, extra places for the beds model to learn from |
 | `localecanada/weekly.py`, `hub_pr.py` | The weekly job: make the forecast, send it to the hub as a pull request |
 | `localecanada/submission.py` | Writes and checks a file in the hubs' format |
@@ -62,7 +63,7 @@ lab positivity: `past-labs.csv` is a copy of numbers from the *Respiratory Virus
 ([source](https://www.canada.ca/en/public-health/services/surveillance/respiratory-virus-detections-canada.html)), as collected by the
 [AI4Casting Hub](https://github.com/ai4castinghub/rvdss-forecast) (MIT License). It is an unofficial copy, for non-commercial use, not made with or endorsed
 by the Agency. Changes: only percent positive is kept, for 2023-25 worked out from the counts of tests, and a few mistyped dates are left out.
-`us-positivity.csv` (NREVSS and FluView) and `us-beds.csv` (NHSN) come from the CDC, US federal data in the public domain.
+`us-positivity.csv` (NREVSS and FluView) and `us-beds.csv` and `us-admissions.csv` (NHSN) come from the CDC, US federal data in the public domain.
 `europe-covid-positivity.csv`: dataset provided by ECDC based on data provided by public health authorities, scientific institutes or health care
 providers in the relevant reporting countries and/or by WHO ([source](https://github.com/EU-ECDC/Respiratory_viruses_weekly_data)). Changes made: see `localecanada/europe.py`.
 

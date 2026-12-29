@@ -1,8 +1,8 @@
 team_name: "David Kawrykow"
 team_abbr: "kawrydav"
-model_name: "Weighted blend of ridge regressions and boosted trees"
+model_name: "Blend of ridge regressions, boosted trees and a neural network"
 model_abbr: "blend"
-model_version: "1.0"
+model_version: "2.0"
 model_contributors: [
   {
     "name": "David Kawrykow",
@@ -14,8 +14,8 @@ website_url: "https://github.com/kawrydav/canada-locale-models"
 repo_url: "https://github.com/kawrydav/canada-locale-models"
 license: "CC-BY-4.0"
 designated_model: true
-data_inputs: "From this hub: hospital bed occupancy and hospital admissions for influenza, COVID-19 and RSV (Public Health Ontario). From the RVDSS hub: Ontario's weekly percentage of positive lab tests for the three viruses."
-methods: "Weighted blend of two ridge regressions, LightGBM trees, quantile trees and a flat line, predicting log growth in occupied beds from recent beds, admissions and lab positivity."
-methods_long: "Each part predicts the change in log beds from the newest week to the target week, one model per number of weeks ahead. Inputs: growth and level of the location's beds, growth of Ontario's beds, growth of admissions and their ratio to beds, growth and level of Ontario's lab positivity, and (influenza and RSV only) the time of year. Parts and weights: (1) ridge regression on the location's own past, 0.12; (2) ridge regression that starts from weights learned on all locations, 0.23; (3) LightGBM trees learned on all locations and viruses, with a small location correction, 0.10; (4) LightGBM quantile trees, one per quantile, 0.46; (5) a flat line with a range from past changes, 0.09. Ranges of parts 1 to 3 come from their past misses. In training, beds and admissions of 52 US states and territories (CDC NHSN) serve as extra locations. COVID-19 is the average of two versions of the model: one compares levels with all past years, the other with the past 52 weeks. The weights were carried over from the team's US influenza model and not refitted. Spatial correlation enters only through Ontario-wide beds and lab positivity and the shared weights. Missing or clearly wrong numbers are replaced by the previous week's number."
+data_inputs: "From this hub: hospital bed occupancy and hospital admissions for influenza, COVID-19 and RSV (Public Health Ontario). From the RVDSS hub: Ontario's weekly percentage of positive lab tests for the three viruses. Training only: US hospital beds and admissions for the three viruses by state (CDC NHSN) and US lab positivity by region (NREVSS, FluView)."
+methods: "Average of a neural network and a weighted blend of two ridge regressions, two kinds of boosted trees and a flat line, predicting log growth in beds; also trained on US states."
+methods_long: "The forecast is half a weighted blend of five parts and half a neural network. Blend: each part predicts the change in log beds from the newest week to the target week, one model per number of weeks ahead. Inputs: growth and level of the location's beds, growth of Ontario's beds, growth of admissions and their ratio to beds, growth and level of Ontario's lab positivity, and (influenza and RSV only) the time of year. Parts and weights: (1) ridge regression on the location's own past, 0.12; (2) ridge regression that starts from weights learned on all locations, 0.23; (3) LightGBM trees learned on all locations and viruses, with a small location correction, 0.10; (4) LightGBM quantile trees, one per quantile, 0.46; (5) a flat line with a range from past changes, 0.09. Ranges of parts 1 to 3 come from their past misses. In training, beds and admissions of 52 US states and territories (CDC NHSN) serve as extra locations. COVID-19 is the average of two versions of the model: one compares levels with all past years, the other with the past 52 weeks. The weights were carried over from the team's US influenza model and not refitted. Spatial correlation enters only through Ontario-wide beds and lab positivity and the shared weights. Neural network: one small network for the three viruses, with the blend's inputs plus seven weeks of the location's beds and admissions and of Ontario's beds; it predicts all quantiles and weeks ahead at once and is trained on the weighted interval score of log beds, first on Ontario together with beds and admissions of the US states, then on Ontario alone, averaged over 8 random starts. Missing or clearly wrong numbers are replaced by the previous week's number."
 ensemble_of_models: true
 ensemble_of_hub_models: false
