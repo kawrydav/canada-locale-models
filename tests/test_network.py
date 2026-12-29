@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from localecanada import challenges, network, training
+from localecanada import challenges, europe, labs, network, training
 from localecanada.clues import History
 
 BEDS = challenges.load()["ontario-beds"]
@@ -44,7 +44,7 @@ def test_inputs_use_no_later_week():
 
 def test_forecasts_are_ordered_sensible_and_repeatable():
     pytest.importorskip("torch")
-    make = lambda: network.Network(seeds=1, passes_all=2, passes_own=1).train(HISTORIES, STATES, US)
+    make = lambda: network.Beds(seeds=1, passes_all=2, passes_own=1).train(HISTORIES, STATES, US)
     one, two = make(), make()
     for virus, h in HISTORIES.items():
         for step in (1, 6):
@@ -52,6 +52,28 @@ def test_forecasts_are_ordered_sensible_and_repeatable():
             assert len(q) == len(Q) and (np.diff(q) >= 0).all() and (q >= 0).all()
             assert 0.1 < q[3] / h.beds.East.iloc[-1] < 10
             assert np.array_equal(q, two.forecast(virus, h, "East", step, Q))
+
+
+def lab_histories():
+    out = {}
+    for i, virus in enumerate(("flu", "covid", "rsv")):
+        rng = np.random.default_rng(i)
+        wave = 10 * np.exp(np.cos(2 * np.pi * (np.asarray(WEEKS.day_of_year) - 10) / 365))
+        out[virus] = labs.LabHistory(pd.DataFrame({p: wave * np.exp(rng.normal(0, 0.1, len(WEEKS))) for p in ("ca", "on", "qc", "US", "R1")}, WEEKS), virus != "covid")
+    return out
+
+
+def test_the_labs_network_learns_from_abroad_and_stays_within_0_and_100():
+    h, abroad = lab_histories(), europe.load()
+    own, (others,) = network.Labs().lessons(h, abroad)
+    assert len(own) == 3 * 3 and len(others) == 3 * 2 + len(abroad)
+    assert all(len(X) for X, *_ in own + others)
+    pytest.importorskip("torch")
+    net = network.Labs(seeds=1, passes_all=2, passes_own=1).train(h, abroad)
+    for virus in h:
+        for step in (1, 6):
+            q = net.forecast(virus, h[virus], "on", step, Q)
+            assert (np.diff(q) >= 0).all() and 0 <= q[0] and q[-1] <= 100 and 0.1 < q[3] / h[virus].main.on.iloc[-1] < 10
 
 
 class Fixed:
@@ -64,14 +86,14 @@ class Fixed:
 
 def forecaster(monkeypatch, net):
     monkeypatch.setattr(training.us_beds, "load", lambda: STATES)
-    monkeypatch.setattr(training.network, "Network", net)
+    monkeypatch.setattr(training.network, "Beds", net)
     monkeypatch.setattr(training.Blend, "train", lambda self, *a, **k: self)
     monkeypatch.setattr(training.Blend, "forecast", lambda self, *a: np.full(len(Q), 3.0))
     return training.Forecaster(BEDS, HISTORIES, [1])
 
 
-def test_the_network_has_half_of_the_beds_forecast_only(monkeypatch):
-    assert BEDS["network_share"] == 0.5 and "network_share" not in challenges.load()["canada-labs"]
+def test_the_network_has_half_of_the_forecast(monkeypatch):
+    assert all(c["network_share"] == 0.5 for c in challenges.load().values())
     f = forecaster(monkeypatch, lambda **k: Fixed())
     assert np.allclose(f.forecast("covid", "East", 1), 5.0)
 

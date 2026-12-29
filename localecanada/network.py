@@ -1,9 +1,9 @@
-"""A small neural network for the Ontario beds, mixed with the blend in training.py.
+"""Small neural networks, mixed with the blend in training.py: one for the Ontario beds and one for Canada's lab positivity.
 
-One network for flu, COVID and RSV. It sees the blend's clues plus the last seven weeks of the place's beds, its admissions and the province's beds,
-and predicts all quantiles of the growth for all weeks ahead at once, trained on the interval score of the log numbers. First it learns from Ontario,
-hospital beds in the US states (us_beds.py) and hospital admissions in the US states together, then from Ontario alone. The average of several
-networks that differ only in their random start.
+Each is one network for flu, COVID and RSV. It sees the blend's clues plus the last seven weeks of the place and of the whole province or country (for
+beds also of admissions), and predicts all quantiles of the growth for all weeks ahead at once, trained on the interval score of the log numbers.
+First it learns from our places and places abroad together, then from ours alone. The average of several networks that differ only in their random start.
+Beds: abroad are hospital beds (us_beds.py) and hospital admissions in the US states. Labs: US health regions and, for COVID, Europe (europe.py).
 
 us-admissions.csv: weekly admissions by state for the three viruses, from the CDC (NHSN, as in the target data of its flu, COVID-19 and RSV forecast
 hubs), public domain. A fixed copy up to December 12, 2026: only past weeks are learned from. RSV from November 9, 2024, when reporting became mandatory.
@@ -16,6 +16,7 @@ from statistics import NormalDist
 import numpy as np
 import pandas as pd
 
+from . import labs
 from .challenges import ROOT
 from .clues import NAMES, PROVINCE, table, week_weights
 
@@ -60,8 +61,19 @@ def admissions(path=ROOT / "us-admissions.csv"):
     return {v: g.pivot(index="week", columns="location", values="admissions").asfreq("7D") for v, g in t.groupby("virus")}
 
 
+def usable(X, y, w, virus, needed, limit=np.inf):
+    """The rows with all needed inputs and something to predict; growth beyond the limit is cut."""
+    ok = np.isfinite(X[:, needed]).all(axis=1) & np.isfinite(y).any(axis=1)
+    return X[ok], np.clip(y[ok], -limit, limit), w[ok], np.full(ok.sum(), virus)
+
+
+def join(parts):
+    return [np.concatenate(p) for p in zip(*parts)]
+
+
 @dataclass
 class Network:
+    """What both networks share. Below: Beds and Labs, which say what the network sees and learns from."""
     steps: int = 6             # weeks ahead
     seeds: int = 8             # networks averaged
     width: int = 64
@@ -73,39 +85,22 @@ class Network:
     passes_all: int = 14       # over Ontario and the US states
     passes_own: int = 6        # then over Ontario only, at a quarter of the learning rate
     others_per_row: int = 8
+    maximum: float = np.inf
 
-    def train(self, histories, states, us):
-        """histories: {virus: History} of Ontario. states: {virus: {state: History}} of beds. us: {virus: admissions table}."""
+    def train(self, histories, *more):
+        """histories: {virus: history} of the places we forecast. more: the other places to learn from, see lessons."""
         try:
             import torch
         except ImportError as e:
             raise Unavailable("PyTorch is not installed") from e
         torch.set_num_threads(1)
         self.torch, self.viruses = torch, list(histories)
-        own, beds, adm = [], [], []
-        n = len(NAMES) + len(LEVEL_CLUES)
-        full = n + np.r_[0:8, 15:22]   # own and national recent weeks
-        for k, (virus, h) in enumerate(histories.items()):
-            def add(to, needed, weeks, clues, X, source, limit=np.inf):
-                y, Z = growth(X[:, BACK], self.steps), np.c_[clues, X]
-                ok = np.isfinite(Z[:, needed]).all(axis=1) & np.isfinite(y).any(axis=1)
-                to.append((Z[ok], np.clip(y[ok], -limit, limit), week_weights(source, weeks)[ok], np.full(ok.sum(), k)))
-            for place in h.main:
-                add(own, n + np.r_[0, 7, 15], *place_rows(h, place), h)
-            for state, source in states[virus].items():
-                add(beds, full, *place_rows(source, state), source, 3)
-            country = np.log1p(us[virus]["US"]).to_numpy(float)
-            for state in us[virus].columns.drop("US"):
-                a, weeks = us[virus][state], us[virus].index
-                if a.notna().sum() >= MIN_WEEKS:
-                    X = recent(weeks, np.log1p(a).to_numpy(float), np.full(len(a), np.nan), country, h.seasonal)
-                    add(adm, full, weeks, np.full((len(a), n), np.nan), X, h, 3)
-        join = lambda parts: [np.concatenate(p) for p in zip(*parts)]
+        own, parts = self.lessons(histories, *more)
         X, y, w, virus = join(own)
         tensor = self.tensor
         self.middle, self.spread = np.nan_to_num(np.nanmean(X, axis=0)), np.nan_to_num(np.nanstd(X, axis=0)) + 1e-6
         mine = self.inputs(X, virus, 2), tensor(y), tensor(w / w.mean())
-        parts = [join(beds), join(adm)]
+        parts = [join(p) for p in parts]
         others = torch.cat([self.inputs(p[0], p[3], i) for i, p in enumerate(parts)]), tensor(np.concatenate([p[1] for p in parts]))
         group, chance = np.concatenate([p[3] + 3 * i for i, p in enumerate(parts)]), np.concatenate([p[2] for p in parts])
         chance = chance / np.bincount(group, chance)[group]   # each virus and source equally often
@@ -152,9 +147,59 @@ class Network:
 
     def forecast(self, virus, h, place, step, quantiles):
         """Quantiles `step` weeks after the newest week of h."""
-        _, clues, X = place_rows(h, place)
-        x = self.inputs(np.c_[clues, X][-1:], [self.viruses.index(virus)], 2)
+        X, level = self.see(h, place)
+        x = self.inputs(X[-1:], [self.viruses.index(virus)], 2)
         with self.torch.no_grad():
             g = np.mean([n(x).view(self.steps, -1)[step - 1].numpy() for n in self.nets], axis=0) * float(self.size[step - 1])
-        values = np.maximum(np.expm1(np.sort(g) + X[-1, BACK]), 0)
+        values = np.clip(np.expm1(np.sort(g) + level[-1]), 0, self.maximum)
         return values[[int(np.argmin(abs(LEVELS - q))) for q in quantiles]]
+
+
+class Beds(Network):
+    """Ontario beds; also learns from beds and admissions in the US states."""
+
+    def see(self, h, place):
+        _, clues, X = place_rows(h, place)
+        return np.c_[clues, X], X[:, BACK]
+
+    def lessons(self, histories, states, us):
+        """states: {virus: {state: History}} of beds. us: {virus: admissions table}."""
+        own, beds, adm = [], [], []
+        n = len(NAMES) + len(LEVEL_CLUES)
+        full = n + np.r_[0:8, 15:22]   # own and national recent weeks
+        for k, (virus, h) in enumerate(histories.items()):
+            rows = lambda weeks, clues, X, source, *limits: usable(np.c_[clues, X], growth(X[:, BACK], self.steps), week_weights(source, weeks), k, *limits)
+            own += [rows(*place_rows(h, place), h, n + np.r_[0, 7, 15]) for place in h.main]
+            beds += [rows(*place_rows(source, state), source, full, 3) for state, source in states[virus].items()]
+            country = np.log1p(us[virus]["US"]).to_numpy(float)
+            for state in us[virus].columns.drop("US"):
+                a, weeks = us[virus][state], us[virus].index
+                if a.notna().sum() >= MIN_WEEKS:
+                    X = recent(weeks, np.log1p(a).to_numpy(float), np.full(len(a), np.nan), country, h.seasonal)
+                    adm.append(rows(weeks, np.full((len(a), n), np.nan), X, h, full, 3))
+        return own, [beds, adm]
+
+
+@dataclass
+class Labs(Network):
+    """Canada's lab positivity; also learns from the US health regions and, for COVID, from Europe."""
+    others_per_row: int = 2
+    maximum: float = 100
+
+    def see(self, h, place):
+        """The trees' clues, the level against the past 52 weeks, 7 lags, the value, 7 lags of the whole country."""
+        _, s, clues = h.table(place)
+        nation = np.log1p(h.main[labs.NATION if place in labs.PLACES else h.abroad]).to_numpy(float)
+        return np.c_[clues, replace(h, recent=True).table(place)[2][:, labs.NAMES.index("level")], lags(s), s, lags(nation)], s
+
+    def lessons(self, histories, europe):
+        """histories also hold the US regions. europe: {country: LabHistory} for COVID."""
+        own, others = [], []
+        for k, h in enumerate(histories.values()):
+            places = [(h, place) for place in h.main] + ([] if h.seasonal else [(e, country) for country, e in europe.items()])
+            for source, place in places:
+                X, s = self.see(source, place)
+                n, home = len(labs.NAMES), place in labs.PLACES
+                rows = usable(X, growth(s, self.steps), week_weights(source, source.main.index), k, np.r_[0:n + 2, n + 1 + BACK, n + 2 + BACK], 9 if home else 3)
+                (own if home else others).append(rows)
+        return own, [others]

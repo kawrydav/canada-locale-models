@@ -31,7 +31,7 @@ until May 29, 2027. New data comes out on Friday mornings and runs through the S
 | `past-labs.csv` | Lab positivity in Canada in past seasons, a fixed copy |
 | `localecanada/training.py` | Trains the blend; for COVID, two versions that are averaged |
 | `localecanada/europe.py`, `europe-covid-positivity.csv` | COVID lab positivity in 22 European countries, extra places for the labs model |
-| `localecanada/network.py`, `us-admissions.csv` | Neural network, half of the Ontario forecast; also learns from beds and admissions in the US states |
+| `localecanada/network.py`, `us-admissions.csv` | Neural networks, half of the forecast in both challenges; also learn from beds and admissions in the US states, and from labs in the US and Europe |
 | `localecanada/us_beds.py`, `us-beds.csv` | Hospital beds in the US states, extra places for the beds model to learn from |
 | `localecanada/weekly.py`, `hub_pr.py` | The weekly job: make the forecast, send it to the hub as a pull request |
 | `localecanada/submission.py` | Writes and checks a file in the hubs' format |

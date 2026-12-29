@@ -40,6 +40,7 @@ whole_numbers = false            # percent of lab tests that are positive
 maximum = 100
 average_covid_levels = true
 learn_from_europe = true         # for COVID only (europe.py)
+network_share = 0.5              # as above. Error against the blend alone on the same 8 dates: 0.965 in the year from December 2024, 0.973 in the year after
 locations = ["ca", "ab", "bc", "mb", "nb", "nl", "ns", "nt", "nu", "on", "pe", "qc", "sk", "yt"]
 optional_locations = ["atlantic", "prairies", "territories"]
 [canada-labs.submission]

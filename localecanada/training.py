@@ -5,7 +5,7 @@ COVID has fallen from year to year, so against all past years it nearly always l
 come. The second goes wrong when COVID climbs above last year's level, as in fall 2026. Error for COVID, average against the first blend alone,
 trained once in December 2024 / December 2025: beds 0.92 / 0.97, labs (with Europe, see europe.py) 0.96 / 0.96; January to May 0.87 / 0.92 and 0.94 / 0.91.
 
-Ontario beds: a neural network (network.py) has half of the forecast for all three viruses.
+A neural network (network.py) has half of the forecast for all three viruses, in both challenges.
 """
 from dataclasses import replace
 
@@ -24,7 +24,8 @@ class Forecaster:
         self.share, self.network = challenge.get("network_share", 0), None
         if self.share:
             try:
-                self.network = network.Network(steps=max(6, *steps)).train(histories, extra, network.admissions())
+                kind, abroad = (network.Beds, (extra, network.admissions())) if extra else (network.Labs, (europe.load(),))
+                self.network = kind(steps=max(6, *steps)).train(histories, *abroad)
             except Exception as e:   # the blend goes on alone
                 print(f"CHECK: the forecast is made without the neural network: {e}")
         self.parts = {virus: [(main, h)] for virus, h in histories.items()}   # the blends to average, each with the history it reads
