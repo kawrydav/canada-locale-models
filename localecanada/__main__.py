@@ -2,8 +2,9 @@
 import argparse
 import traceback
 from datetime import datetime
+from pathlib import Path
 
-from . import challenges, data, hub_pr, weekly
+from . import challenges, data, hub_pr, record, weekly
 
 
 def each(every, job):
@@ -37,7 +38,9 @@ def main():
 
     def make(challenge):
         weekly.INPUTS[challenge["name"]].update()
-        return weekly.run(challenge, folder=a.practice, practice=bool(a.practice))
+        folder = Path(a.practice) if a.practice else weekly.ROOT / "forecasts"
+        with record.keep(folder / challenge["name"], folder / "records" / challenge["name"], weekly.ROOT / "data", challenge):
+            return weekly.run(challenge, folder=folder, practice=bool(a.practice))
 
     def submit(challenge):
         if gh is None:

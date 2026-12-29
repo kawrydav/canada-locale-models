@@ -56,6 +56,10 @@ Sending needs a GitHub token with `public_repo` access, saved as the repository 
 
     python -m localecanada weekly --practice practice   # rehearse, sends nothing
 
+**How each forecast was made** is kept in `forecasts/records/`, one file per forecast (`localecanada/record.py`, since December 29, 2026): the version of the code,
+all settings, the software versions, fingerprints (SHA-256) of the forecast and of the downloaded inputs, and what the job printed, such as whether
+the neural network was used. The inputs themselves are not copied there.
+
 ## Data
 
 The data belongs to Public Health Ontario and the Public Health Agency of Canada. It is downloaded from the hubs when needed and not stored here, except for past seasons of
