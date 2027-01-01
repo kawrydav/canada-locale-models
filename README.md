@@ -61,7 +61,8 @@ Needs Python 3.11 or newer.
 On Fridays and Saturdays GitHub runs `python -m localecanada weekly` many times (`.github/workflows/weekly.yml`). Once a
 challenge's numbers for the past week are out, it saves one forecast in `forecasts/`, which is never changed afterwards, and sends it to that hub as a pull
 request from the fork named in `challenges.toml`. If the update has not come by Saturday 4 PM Toronto time (holidays), it forecasts from the newest numbers there are.
-The newest week comes from each hub's target data, which is updated on Fridays. The hub's files with all seasons follow only on Monday.
+The newest week comes from each hub's target data, which is updated on Fridays. The hub's files with all seasons follow only on Monday. Ontario's total number of beds for flu and COVID usually rises by about 1% after
+its first Friday, so the newest week is raised by that much. The regions, RSV and the lab tests show no steady change.
 Sending needs a GitHub token with `public_repo` access, saved as the repository secret `CANADA_PR_TOKEN`.
 
     python -m localecanada weekly --practice practice   # rehearse, sends nothing

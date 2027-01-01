@@ -30,6 +30,8 @@ FRIDAY = {   # this season's target data, with the newest week from Friday on
 OLD_VERSION = "7e6062f03dde16450cf26fe41eb8a141bb9b42bd"
 NAMES = {"flu": "Influenza", "covid": "COVID-19", "rsv": "RSV"}
 LABS = {"flu": "flu_pct_positive", "covid": "sarscov2_pct_positive", "rsv": "rsv_pct_positive"}
+LATE = {"flu": 0.011, "covid": 0.009}   # Ontario's total rises by this share after its first Friday (middle of all weeks since October 2024)
+FRESH = 10   # days: the newest week is that old at most while its number is still the first one
 FIRST = "2022-09-03"     # the first week with a COVID lab number
 CURRENT = "2025-08-30"   # the first week of outcomes.csv
 REGIONS = {
@@ -105,9 +107,17 @@ def open_end(cleaned, filled):
     return cleaned.mask(filled[::-1].cummin()[::-1])
 
 
-def load(folder=ROOT / "data"):
+def late_reports(beds, virus, today):
+    """The newest week with the late reports usually still to come. The regions, RSV and the lab tests show no steady change."""
+    beds, week = beds.copy(), beds.index[-1]
+    if (today - week).days <= FRESH:
+        beds.loc[week, "Ontario"] *= 1 + LATE.get(virus, 0)
+    return beds
+
+
+def load(folder=ROOT / "data", today=None):
     """{virus: History}, cleaned. The newest week is that of the beds; numbers not out yet are our own projections."""
-    folder = Path(folder)
+    folder, today = Path(folder), today or pd.Timestamp.now()
     beds, labs = pd.read_csv(folder / "beds.csv", parse_dates=["time"]), pd.read_csv(folder / "labs.csv", parse_dates=["time_value"])
     current, old = pd.read_csv(folder / "outcomes.csv"), read_old(folder / "outcomes-old.xlsx")
     current["week"] = pd.to_datetime(current["Week end date"], format="mixed")
@@ -116,6 +126,7 @@ def load(folder=ROOT / "data"):
     for virus in NAMES:
         b = beds.pivot_table(index="time", columns="geo_value", values=virus, aggfunc="last")[list(REGIONS)]
         b = open_end(*clean(b[b.index >= FIRST], "beds", virus))
+        b = late_reports(b.astype(float), virus, today)
         a = clean(admissions(old, current, virus), "admissions", virus)[0].reindex(b.index)
         lab = labs.dropna(subset=[LABS[virus]]).drop_duplicates("time_value", keep="last").set_index("time_value")[LABS[virus]].sort_index()
         h = History(b, a, lab.reindex(b.index), seasonal=virus != "covid")
