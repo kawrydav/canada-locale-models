@@ -91,4 +91,4 @@ cannot be right; odd but possible ones, such as jumps in places with few tests, 
 
 ## License
 
-GPL-3.0-or-later, see `LICENSE`.
+The code is released under the [MIT License](LICENSE).

@@ -7,7 +7,7 @@ name = "localecanada"
 version = "0.1.0"
 description = "Flu, COVID and RSV forecasts for Canada built from locale-specific models"
 requires-python = ">=3.11"
-license = "GPL-3.0-or-later"
+license = "MIT"
 license-files = ["LICENSE"]
 dependencies = ["numpy>=1.26", "pandas>=2.1", "lightgbm>=4.3", "tzdata"]
 
