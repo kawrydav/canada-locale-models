@@ -10,7 +10,7 @@ from xml.etree import ElementTree
 import pandas as pd
 
 from .challenges import ROOT
-from .download import fetch
+from .download import fetch, fetch_with_friday
 from .cleaning import MAX_WEEKS, clean
 from .clues import History
 from .projection import fill
@@ -22,6 +22,10 @@ FILES = {
     "labs.csv": RAW + "rvdss-forecast/main/auxiliary-data/concatenated_rvdss_data.csv",
     # admissions before September 2025: a one-time export, so always the same version
     "outcomes-old.xlsx": RAW + "hospitalization-forecast/{old}/auxiliary-data/data.xlsx",
+}
+FRIDAY = {   # this season's target data, with the newest week from Friday on
+    "beds.csv": RAW + "hospitalization-forecast/main/target-data/{season}/hospitalization-data.csv",
+    "labs.csv": RAW + "rvdss-forecast/main/target-data/{season}/target_rvdss_data.csv",
 }
 OLD_VERSION = "7e6062f03dde16450cf26fe41eb8a141bb9b42bd"
 NAMES = {"flu": "Influenza", "covid": "COVID-19", "rsv": "RSV"}
@@ -54,7 +58,7 @@ def update(folder=ROOT / "data"):
         path = folder / name
         if name == "outcomes-old.xlsx" and path.exists():
             continue
-        content = fetch(url.format(old=OLD_VERSION))
+        content = fetch_with_friday(url, FRIDAY[name]) if name in FRIDAY else fetch(url.format(old=OLD_VERSION))
         part = path.with_suffix(".part")
         part.write_bytes(content)
         part.replace(path)

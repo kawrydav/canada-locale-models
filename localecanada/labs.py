@@ -15,11 +15,12 @@ import pandas as pd
 from .challenges import ROOT
 from .cleaning import clean
 from .clues import level, week_weights
-from .download import fetch
+from .download import fetch_with_friday
 from .models.blend import PENALTY, ridge
 
 RAW = "https://raw.githubusercontent.com/ai4castinghub/rvdss-forecast/"
-FILES = {"labs.csv": RAW + "main/auxiliary-data/concatenated_rvdss_data.csv"}   # August 2019 on
+FILES = {"labs.csv": (RAW + "main/auxiliary-data/concatenated_rvdss_data.csv",   # August 2019 on
+                      RAW + "main/target-data/{season}/target_rvdss_data.csv")}   # this season, with the newest week from Friday on
 COLUMNS = {"flu_pct_positive": "flu", "sarscov2_pct_positive": "sarscov2", "rsv_pct_positive": "rsv"}   # column in labs.csv: name in cleaning.py
 COVID = "sarscov2_pct_positive"
 PLACES = ["ca", "ab", "bc", "mb", "nb", "nl", "ns", "nt", "nu", "on", "pe", "qc", "sk", "yt", "atlantic", "prairies", "territories"]
@@ -54,9 +55,9 @@ def update(folder=ROOT / "data"):
     """Download the latest file. An existing file is only replaced by a complete download."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    for name, url in FILES.items():
+    for name, urls in FILES.items():
         part = (folder / name).with_suffix(".part")
-        part.write_bytes(fetch(url))
+        part.write_bytes(fetch_with_friday(*urls))
         part.replace(folder / name)
 
 

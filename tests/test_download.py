@@ -1,6 +1,7 @@
 import io
 import urllib.error
 
+import pandas as pd
 import pytest
 
 from localecanada import download
@@ -46,3 +47,22 @@ def test_a_missing_file_fails_at_once(monkeypatch):
     with pytest.raises(urllib.error.HTTPError):
         download.fetch("x")
     assert waited == [] and len(left) == 1
+
+
+def test_friday_numbers_are_added(monkeypatch):
+    files = {"all": b"time,geo_value,flu,Season\n2026-12-05,on,5,2026-2027\n2026-12-05,on,4,2025-2026\n2026-11-28,on,3,2026-2027\n",
+             "season_2026_2027": b"time,geo_value,flu\n2026-12-12,on,7\n2026-12-05,on,6\n"}
+    monkeypatch.setattr(download, "fetch", lambda url: files[url])
+    t = pd.read_csv(io.BytesIO(download.fetch_with_friday("all", "{season}")))
+    now = t[t.Season == "2026-2027"].set_index("time").flu.to_dict()
+    assert now == {"2026-11-28": 3, "2026-12-05": 6, "2026-12-12": 7}   # the newest week is added, a changed number replaced
+    assert t[t.Season == "2025-2026"].flu.tolist() == [4] and list(t.columns) == ["time", "geo_value", "flu", "Season"]
+
+
+def test_without_friday_numbers_the_job_goes_on(monkeypatch, capsys):
+    def fetch(url):
+        if url != "all":
+            raise OSError("404")
+        return b"numbers"
+    monkeypatch.setattr(download, "fetch", fetch)
+    assert download.fetch_with_friday("all", "{season}") == b"numbers" and "CHECK" in capsys.readouterr().out
